@@ -16,5 +16,27 @@ def probe(path):
     return json.loads(result.stdout)
 
 
+def parse_fps(rate):
+    # ffprobe gives the frame rate as a fraction, like "30000/1001"
+    num, den = rate.split("/")
+    if int(den) == 0:
+        return None
+    return round(int(num) / int(den), 2)
+
+
+def summarize(data):
+    fmt = data["format"]
+    info = {"duration_s": round(float(fmt["duration"]), 2)}
+
+    for stream in data["streams"]:
+        if stream["codec_type"] == "video":
+            info["video_codec"] = stream["codec_name"]
+            info["resolution"] = f'{stream["width"]}x{stream["height"]}'
+            info["fps"] = parse_fps(stream["r_frame_rate"])
+        elif stream["codec_type"] == "audio":
+            info["audio_codec"] = stream["codec_name"]
+    return info
+
+
 if __name__ == "__main__":
-    print(json.dumps(probe(sys.argv[1]), indent=2))
+    print(summarize(probe(sys.argv[1])))
