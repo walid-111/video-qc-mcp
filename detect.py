@@ -10,7 +10,23 @@ def run_filter(path, video_filter):
     # the results are in the ffmpeg logs (stderr)
     cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vf", video_filter, "-an", "-f", "null", "-"]
     result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        lines = result.stderr.strip().splitlines()
+        raise RuntimeError(lines[-1] if lines else "ffmpeg failed")
     return result.stderr
+
+
+def pair_segments(starts, ends):
+    # end is None when the problem lasts until the end of the file
+    segments = []
+    for i, start in enumerate(starts):
+        end = ends[i] if i < len(ends) else None
+        segments.append({
+            "start": round(start, 2),
+            "end": round(end, 2) if end is not None else None,
+            "duration": round(end - start, 2) if end is not None else None,
+        })
+    return segments
 
 
 def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
@@ -21,5 +37,13 @@ def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
     ]
 
 
+def detect_freeze(path, min_duration=1.0, noise=0.001):
+    log = run_filter(path, f"freezedetect=n={noise}:d={min_duration}")
+    starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
+    ends = [float(x) for x in re.findall(r"freeze_end: ([\d.]+)", log)]
+    return pair_segments(starts, ends)
+
+
 if __name__ == "__main__":
-    print(detect_black(sys.argv[1]))
+    print("black", detect_black(sys.argv[1]))
+    print("freeze", detect_freeze(sys.argv[1]))
