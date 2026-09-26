@@ -2,6 +2,8 @@ import re
 import subprocess
 import sys
 
+from probe import probe
+
 BLACK_PATTERN = r"black_start:([\d.]+) black_end:([\d.]+) black_duration:([\d.]+)"
 
 
@@ -19,6 +21,16 @@ def run_filter(path, video_filter=None, audio_filter=None):
     return result.stderr
 
 
+def has_video(path):
+    streams = probe(path)["streams"]
+    return any(s["codec_type"] == "video" for s in streams)
+
+
+def has_audio(path):
+    streams = probe(path)["streams"]
+    return any(s["codec_type"] == "audio" for s in streams)
+
+
 def pair_segments(starts, ends):
     # end is None when the problem lasts until the end of the file
     segments = []
@@ -33,6 +45,8 @@ def pair_segments(starts, ends):
 
 
 def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
+    if not has_video(path):
+        raise RuntimeError("no video stream in this file")
     log = run_filter(path, video_filter=f"blackdetect=d={min_duration}:pix_th={pixel_threshold}")
     return [
         {"start": round(float(s), 2), "end": round(float(e), 2), "duration": round(float(d), 2)}
@@ -41,6 +55,8 @@ def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
 
 
 def detect_freeze(path, min_duration=1.0, noise=0.001):
+    if not has_video(path):
+        raise RuntimeError("no video stream in this file")
     log = run_filter(path, video_filter=f"freezedetect=n={noise}:d={min_duration}")
     starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
     ends = [float(x) for x in re.findall(r"freeze_end: ([\d.]+)", log)]
@@ -48,6 +64,8 @@ def detect_freeze(path, min_duration=1.0, noise=0.001):
 
 
 def detect_silence(path, min_duration=1.0, noise_db=-50):
+    if not has_audio(path):
+        raise RuntimeError("no audio stream in this file")
     log = run_filter(path, audio_filter=f"silencedetect=n={noise_db}dB:d={min_duration}")
     log = run_filter(path, audio_filter=f"silencedetect=n={noise_db}dB:d={min_duration}")
     starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", log)]
@@ -56,6 +74,17 @@ def detect_silence(path, min_duration=1.0, noise_db=-50):
 
 
 if __name__ == "__main__":
-    print("black", detect_black(sys.argv[1]))
-    print("freeze", detect_freeze(sys.argv[1]))
-    print("silence", detect_silence(sys.argv[1]))
+    if len(sys.argv) != 2:
+        print("Usage: python detect.py <video_file>")
+        sys.exit(1)
+
+    path = sys.argv[1]
+    for name, detector in [
+        ("black", detect_black),
+        ("freeze", detect_freeze),
+        ("silence", detect_silence),
+    ]:
+        try:
+            print(name, detector(path))
+        except RuntimeError as e:
+            print(name, "error:", e)
