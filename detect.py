@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import sys
@@ -73,6 +74,20 @@ def detect_silence(path, min_duration=1.0, noise_db=-50):
     return pair_segments(starts, ends)
 
 
+def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0):
+    if not has_audio(path):
+        raise RuntimeError("no audio stream in this file")
+    log = run_filter(path, audio_filter=f"loudnorm=I={target_lufs}:TP={max_true_peak}:print_format=json")
+
+    # loudnorm prints its measures as a json block at the end of the logs
+    data = json.loads(log[log.rfind("{"):log.rfind("}") + 1])
+    return {
+        "integrated_lufs": float(data["input_i"]),
+        "true_peak_dbtp": float(data["input_tp"]),
+        "loudness_range_lu": float(data["input_lra"]),
+    }
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print("Usage: python detect.py <video_file>")
@@ -83,6 +98,7 @@ if __name__ == "__main__":
         ("black", detect_black),
         ("freeze", detect_freeze),
         ("silence", detect_silence),
+        ("loudness", detect_loudness),
     ]:
         try:
             print(name, detector(path))
