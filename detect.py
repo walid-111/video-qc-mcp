@@ -74,17 +74,29 @@ def detect_silence(path, min_duration=1.0, noise_db=-50):
     return pair_segments(starts, ends)
 
 
-def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0):
+def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0, tolerance=1.0):
     if not has_audio(path):
         raise RuntimeError("no audio stream in this file")
     log = run_filter(path, audio_filter=f"loudnorm=I={target_lufs}:TP={max_true_peak}:print_format=json")
 
     # loudnorm prints its measures as a json block at the end of the logs
     data = json.loads(log[log.rfind("{"):log.rfind("}") + 1])
+    integrated = float(data["input_i"])
+    true_peak = float(data["input_tp"])
+    lra = float(data["input_lra"])
+
+    issues = []
+    if abs(integrated - target_lufs) > tolerance:
+        issues.append(f"integrated loudness {integrated} LUFS, target {target_lufs} ±{tolerance}")
+    if true_peak > max_true_peak:
+        issues.append(f"true peak {true_peak} dBTP above {max_true_peak}")
+
     return {
-        "integrated_lufs": float(data["input_i"]),
-        "true_peak_dbtp": float(data["input_tp"]),
-        "loudness_range_lu": float(data["input_lra"]),
+        "integrated_lufs": integrated,
+        "true_peak_dbtp": true_peak,
+        "loudness_range_lu": lra,
+        "compliant": not issues,
+        "issues": issues,
     }
 
 
