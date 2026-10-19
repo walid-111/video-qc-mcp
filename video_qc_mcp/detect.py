@@ -3,7 +3,7 @@ import re
 import subprocess
 import sys
 
-from probe import probe
+from .probe import probe
 
 BLACK_PATTERN = r"black_start:([\d.]+) black_end:([\d.]+) black_duration:([\d.]+)"
 
@@ -102,7 +102,7 @@ def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0, tolerance=1.0):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python detect.py <video_file>")
+        print("Usage: python -m video_qc_mcp.detect <video_file>")
         sys.exit(1)
 
     path = sys.argv[1]

@@ -54,7 +54,7 @@ def summarize(data):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python probe.py <video_file>")
+        print("Usage: python -m video_qc_mcp.probe <video_file>")
         sys.exit(1)
 
     path = sys.argv[1]
