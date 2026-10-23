@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from .detect import detect_black, detect_freeze, detect_loudness, detect_silence
 from .probe import probe, summarize
 
-mcp = FastMCP("video-qc")
+mcp = MCPServer("video-qc")
 
 
 def check_path(path: str) -> str:

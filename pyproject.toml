@@ -3,7 +3,7 @@ name = "video-qc-mcp"
 version = "0.1.0"
 description = "MCP server for video quality control (black frames, freezes, silences, loudness) with FFmpeg"
 requires-python = ">=3.10"
-dependencies = ["mcp"]
+dependencies = ["mcp>=2"]
 
 [project.scripts]
 video-qc-mcp = "video_qc_mcp.server:main"
