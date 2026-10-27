@@ -15,6 +15,7 @@ def run_filter(path, video_filter=None, audio_filter=None):
     cmd += ["-vf", video_filter] if video_filter else ["-vn"]
     cmd += ["-af", audio_filter] if audio_filter else ["-an"]
     cmd += ["-f", "null", "-"]
+
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         lines = result.stderr.strip().splitlines()
@@ -22,20 +23,15 @@ def run_filter(path, video_filter=None, audio_filter=None):
     return result.stderr
 
 
-def has_video(path):
-    streams = probe(path)["streams"]
-    return any(s["codec_type"] == "video" for s in streams)
-
-
-def has_audio(path):
-    streams = probe(path)["streams"]
-    return any(s["codec_type"] == "audio" for s in streams)
+def has_stream(path, kind):
+    return any(s["codec_type"] == kind for s in probe(path)["streams"])
 
 
 def pair_segments(starts, ends):
     # end is None when the problem lasts until the end of the file
     segments = []
     for i, start in enumerate(starts):
+        start = max(start, 0.0)
         end = ends[i] if i < len(ends) else None
         segments.append({
             "start": round(start, 2),
@@ -46,7 +42,7 @@ def pair_segments(starts, ends):
 
 
 def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
-    if not has_video(path):
+    if not has_stream(path, "video"):
         raise RuntimeError("no video stream in this file")
     log = run_filter(path, video_filter=f"blackdetect=d={min_duration}:pix_th={pixel_threshold}")
     return [
@@ -56,7 +52,7 @@ def detect_black(path, min_duration=0.5, pixel_threshold=0.10):
 
 
 def detect_freeze(path, min_duration=1.0, noise=0.001):
-    if not has_video(path):
+    if not has_stream(path, "video"):
         raise RuntimeError("no video stream in this file")
     log = run_filter(path, video_filter=f"freezedetect=n={noise}:d={min_duration}")
     starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
@@ -65,9 +61,8 @@ def detect_freeze(path, min_duration=1.0, noise=0.001):
 
 
 def detect_silence(path, min_duration=1.0, noise_db=-50):
-    if not has_audio(path):
+    if not has_stream(path, "audio"):
         raise RuntimeError("no audio stream in this file")
-    log = run_filter(path, audio_filter=f"silencedetect=n={noise_db}dB:d={min_duration}")
     log = run_filter(path, audio_filter=f"silencedetect=n={noise_db}dB:d={min_duration}")
     starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", log)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
@@ -75,7 +70,7 @@ def detect_silence(path, min_duration=1.0, noise_db=-50):
 
 
 def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0, tolerance=1.0):
-    if not has_audio(path):
+    if not has_stream(path, "audio"):
         raise RuntimeError("no audio stream in this file")
     log = run_filter(path, audio_filter=f"loudnorm=I={target_lufs}:TP={max_true_peak}:print_format=json")
 
