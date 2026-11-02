@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import subprocess
 import sys
@@ -79,6 +80,16 @@ def detect_loudness(path, target_lufs=-23.0, max_true_peak=-1.0, tolerance=1.0):
     integrated = float(data["input_i"])
     true_peak = float(data["input_tp"])
     lra = float(data["input_lra"])
+
+    # a file that is only silence gives -inf, json can't send that
+    if not math.isfinite(integrated):
+        return {
+            "integrated_lufs": None,
+            "true_peak_dbtp": None,
+            "loudness_range_lu": None,
+            "compliant": False,
+            "issues": ["no measurable audio, the file is silent"],
+        }
 
     issues = []
     if abs(integrated - target_lufs) > tolerance:

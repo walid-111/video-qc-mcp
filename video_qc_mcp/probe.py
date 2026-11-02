@@ -28,7 +28,7 @@ def parse_fps(rate):
 
 
 def to_kbps(value):
-    if value is None:
+    if value in (None, "N/A"):
         return None
     return round(int(value) / 1000)
 
@@ -36,7 +36,7 @@ def to_kbps(value):
 def summarize(data):
     fmt = data["format"]
     info = {
-        "duration_s": round(float(fmt["duration"]), 2),
+        "duration_s": round(float(fmt["duration"]), 2) if "duration" in fmt else None,
         "total_bitrate_kbps": to_kbps(fmt.get("bit_rate")),
     }
 
