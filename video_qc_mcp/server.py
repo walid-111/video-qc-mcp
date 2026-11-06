@@ -11,7 +11,7 @@ mcp = MCPServer("video-qc")
 
 def check_path(path: str) -> str:
     p = Path(path).expanduser()
-    if not p.exists():
+    if not p.is_file():
         raise ToolError(f"file not found: {path}")
     return str(p)
 
@@ -21,6 +21,8 @@ def safe(func, *args, **kwargs):
         return func(*args, **kwargs)
     except RuntimeError as e:
         raise ToolError(str(e))
+    except FileNotFoundError:
+        raise ToolError("ffmpeg or ffprobe not found, install FFmpeg and add it to the PATH")
 
 
 @mcp.tool()
