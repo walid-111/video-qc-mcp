@@ -11,3 +11,6 @@ video-qc-mcp = "video_qc_mcp.server:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[project.optional-dependencies]
+test = ["pytest"]
