@@ -5,6 +5,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from .detect import detect_black, detect_freeze, detect_loudness, detect_silence
 from .probe import probe, summarize
+from .report import full_report
 
 mcp = MCPServer("video-qc")
 
@@ -58,6 +59,14 @@ def measure_loudness(path: str, target_lufs: float = -23.0) -> dict:
     """Measure audio loudness (EBU R128) and check compliance. Default target is
     -23 LUFS (European TV). Use -14 for YouTube/Spotify-style streaming."""
     return safe(detect_loudness, check_path(path), target_lufs=target_lufs)
+
+
+@mcp.tool()
+def full_qc_report(path: str, target_lufs: float = -23.0) -> dict:
+    """Run every check at once (info, black frames, freezes, silences, loudness)
+    and give a list of problems with a final compliant true/false. Use this for
+    a complete QC report before airing."""
+    return safe(full_report, check_path(path), target_lufs=target_lufs)
 
 
 def main():

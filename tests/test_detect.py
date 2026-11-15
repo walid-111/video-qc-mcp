@@ -4,6 +4,7 @@ import pytest
 
 from video_qc_mcp.detect import detect_black, detect_freeze, detect_loudness, detect_silence
 from video_qc_mcp.probe import probe, summarize
+from video_qc_mcp.report import full_report
 
 
 def ffmpeg(*args):
@@ -96,3 +97,11 @@ def test_missing_stream(media):
     with pytest.raises(RuntimeError, match="no video"):
         detect_black(media["loud.wav"])
 
+
+def test_full_report(media):
+    report = full_report(media["defects.mp4"])
+    assert not report["compliant"]
+    assert len(report["problems"]) >= 4
+
+    report = full_report(media["black.mp4"])
+    assert "no audio stream" in report["problems"]
