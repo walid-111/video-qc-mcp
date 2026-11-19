@@ -1,0 +1,67 @@
+# video-qc-mcp
+
+An MCP server that gives an AI agent the tools to check a video before it goes on air. The agent can look for black frames, frozen pictures, silences and loudness problems (EBU R128), then write a timestamped compliance report.
+
+All the analysis is done by FFmpeg. The server just runs the right filters, reads the results and sends them back to the agent as clean JSON.
+
+```
+Claude (or any MCP client)  <--- stdio --->  video-qc-mcp  ---> ffmpeg / ffprobe
+```
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `get_video_info` | Duration, codecs, resolution, frame rate and bitrates |
+| `find_black_frames` | Black sections longer than 0.5 s (`blackdetect`) |
+| `find_frozen_frames` | Frozen picture for more than 1 s (`freezedetect`) |
+| `find_silences` | Audio below -50 dB for more than 1 s (`silencedetect`) |
+| `measure_loudness` | Integrated loudness and true peak (`loudnorm`), checked against -23 LUFS ±1 and -1 dBTP. Use `target_lufs=-14` for streaming platforms |
+| `full_qc_report` | Runs everything at once and gives a list of problems with a final verdict |
+
+Each segment has a `start`, `end` and `duration` in seconds. When a problem lasts until the end of the file, `end` is `null`.
+
+## Requirements
+
+You need [FFmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg` on Mac) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+## Install
+
+There is nothing to clone. Add this to your Claude Desktop config (`~/Library/Application Support/Claude/claude_desktop_config.json` on Mac), then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "video-qc": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/walid-111/video-qc-mcp", "video-qc-mcp"],
+      "env": { "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" }
+    }
+  }
+}
+```
+
+It works the same way with any other MCP client (Cursor, VS Code, Claude Code...), since it's a standard stdio server.
+
+## Example
+
+> Check /Users/walid/media/defects.mp4 before we air it on TV and give me a report.
+
+Claude calls the tools and answers something like this:
+
+```
+QC report: defects.mp4 (11 s, H.264 1280x720 25 fps, AAC)
+
+Video
+  03.0 → 05.0  black picture (2 s)
+  03.0 → 05.0  frozen picture (same black section)
+  07.0 → 09.0  frozen picture (2 s)
+
+Audio
+  06.0 → 08.0  silence (2 s)
+  Loudness: -21.9 LUFS, target -23 ±1 → not compliant
+  True peak: -17.7 dBTP → OK
+
+Verdict: not ready for broadcast. Fix the black and frozen sections,
+the silence, and lower the loudness by about 1 dB.
+```
