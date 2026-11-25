@@ -43,6 +43,29 @@ There is nothing to clone. Add this to your Claude Desktop config (`~/Library/Ap
 
 It works the same way with any other MCP client (Cursor, VS Code, Claude Code...), since it's a standard stdio server.
 
+### With Docker
+
+If you don't want to install FFmpeg, build the image:
+
+```
+docker build -t video-qc-mcp https://github.com/walid-111/video-qc-mcp.git
+```
+
+Then use this config, replacing the left part of `-v` with your videos folder:
+
+```json
+{
+  "mcpServers": {
+    "video-qc": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-v", "/Users/you/Videos:/videos", "video-qc-mcp"]
+    }
+  }
+}
+```
+
+The server runs inside the container, so it only sees that folder, as `/videos`. Ask about `/videos/my_file.mp4`, not the path on your Mac.
+
 ## Example
 
 > Check /Users/walid/media/defects.mp4 before we air it on TV and give me a report.
