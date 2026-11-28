@@ -41,6 +41,14 @@ There is nothing to clone. Add this to your Claude Desktop config (`~/Library/Ap
 }
 ```
 
+Claude Desktop doesn't use your shell's PATH. If it says `uvx` is not found, put the full path instead (run `which uvx` to get it, often `~/.local/bin/uvx`). The `PATH` in `env` has to include the folder where FFmpeg is (`which ffmpeg`).
+
+uvx keeps the package in cache. To get a newer version, run this once and restart Claude Desktop:
+
+```
+uvx --refresh --from git+https://github.com/walid-111/video-qc-mcp video-qc-mcp
+```
+
 It works the same way with any other MCP client (Cursor, VS Code, Claude Code...), since it's a standard stdio server.
 
 ### With Docker
